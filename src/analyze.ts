@@ -181,7 +181,12 @@ export function analyze(ds: Dataset, targetArg?: string, now = Date.now()): Anal
   // 4. Landscape sequence: queued for target without successful previous-system import
   if (prevSid) {
     for (const tr of queueOrder) {
-      const prevImports = ds.history.filter((x) => x.tr === tr && x.sid === prevSid);
+      const header = headers.get(tr);
+      const exported = parseSapDate(header?.exported ?? "");
+      const priorClients = ds.config.landscape[targetIdx - 1].clients;
+      const needsClient = !!header && isCustomizing(header);
+      const prevImports = ds.history.filter((x) => x.tr === tr && x.sid === prevSid &&
+        (!needsClient || !x.client || priorClients.includes(x.client)));
       // An older success cannot clear a later failure. Treat tied rows
       // conservatively when exports have only day-level precision.
       const dated = prevImports.map(row => ({row, time: parseSapDate(row.importedAt)}));
@@ -189,7 +194,9 @@ export function analyze(ds: Dataset, targetArg?: string, now = Date.now()): Anal
       const candidates = dated.filter(x => x.time === latest || !Number.isFinite(x.time));
       const badPrev = candidates.some(x => x.row.rc >= 8);
       const okPrev = candidates.length > 0 && candidates.every(({row, time}) =>
-        Number.isFinite(time) && !row.preliminary && (row.rc === 0 || row.rc === 4));
+        Number.isFinite(time) && Number.isFinite(exported) && time >= exported &&
+        (!needsClient || (priorClients.length === 1 && row.client === priorClients[0])) &&
+        !row.preliminary && (row.rc === 0 || row.rc === 4));
       if (!okPrev) {
         add({
           check: "landscape-sequence", severity: badPrev ? "critical" : "high",
@@ -198,7 +205,7 @@ export function analyze(ds: Dataset, targetArg?: string, now = Date.now()): Anal
             : `${tr} queued for ${target} without conclusive final import evidence in ${prevSid}`,
           evidence: badPrev
             ? `Latest or undated evidence includes RC>=8 in ${prevSid}; promoting an unproven TR to ${target} risks importing a broken/incomplete change.`
-            : `Verify the latest final import into ${prevSid}. Missing, preliminary, ambiguous or incomplete evidence requires review.`,
+            : `Verify the latest final import into ${prevSid}. Check export time, final status, return code and client. Multiple possible customizing clients require manual confirmation.`,
           action: `Import and verify ${tr} in ${prevSid} first (STMS import history, RC check), or document an approved emergency bypass in the change record.`,
           trs: [tr],
         });

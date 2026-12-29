@@ -58,7 +58,7 @@ test("clean queue is GO", () => {
     queue: [q("A1", 1), q("A2", 2)],
     headers: [hdr("A1", "20261220"), hdr("A2", "20261221")],
     objects: [obj("A1"), obj("A2")],
-    history: [hist("A1", "QAS"), hist("A2", "QAS")],
+    history: [hist("A1", "QAS"), hist("A2", "QAS", 0, { importedAt: "20261222" })],
   });
   const a = analyze(d, "PRD", NOW);
   assert.equal(a.verdict, "GO");
@@ -172,4 +172,15 @@ test("sequence uses latest final evidence regardless of CSV order", () => {
   assert.equal(check(previous,newer(NaN)), "high");
   assert.equal(check(hist("A1","QAS",8),newer(0)), undefined);
   assert.equal(check(newer(8),newer(0)), "critical");
+});
+
+test("previous-system evidence must cover this export and customizing client", () => {
+  function flagged(client, importedAt) {
+    const data = ds({queue:[q("A1",1)],headers:[hdr("A1","20261220",{type:"customizing"})],
+      history:[hist("A1","QAS",0,{client,importedAt})]});
+    return analyze(data,"PRD",NOW).findings.some(f=>f.check === "landscape-sequence");
+  }
+  assert.equal(flagged("100","20261219"),true);
+  assert.equal(flagged("200","20261221"),true);
+  assert.equal(flagged("100","20261221"),false);
 });

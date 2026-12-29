@@ -143,6 +143,7 @@ export function loadDataset(dir: string, configPath?: string): Dataset {
     tr: pick(r, "tr").toUpperCase(),
     sid: pick(r, "sid").toUpperCase(),
     importedAt: pick(r, "importedAt"),
+    client: pick(r, "client"),
     rc: /^\d+$/.test(pick(r, "rc")) ? Number(pick(r, "rc")) : NaN,
     preliminary: truthy(pick(r, "preliminary")),
   })).filter((x) => x.tr);
@@ -154,6 +155,6 @@ export const SCHEMAS = `Input schemas (CSV or JSON array; header aliases accepte
   queue.csv    tr, sid, client, position, status, preliminary
   headers.csv  tr, type, owner, description, created, released, exported, source, target, tasks_released
   objects.csv  tr, pgmid, object_type, object_name, key
-  history.csv  tr, sid, imported_at, rc, preliminary
+  history.csv  tr, sid, imported_at, rc, preliminary, client (customizing)
   config.json  { "landscape": [{"sid":"DEV","clients":["100"]},...], "staleDays": 30, "batchSize": 10 }
 Dates: YYYYMMDD, DD.MM.YYYY or ISO. TR type: workbench|customizing|transport of copies (or K/W/T).`;
