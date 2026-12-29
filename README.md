@@ -1,5 +1,7 @@
 # sap-import-guard
 
+![sap-import-guard](assets/readme-banner.png)
+
 Offline pre-import SAP transport risk analyzer and import-plan simulator for BASIS teams.
 
 **The problem.** Transport sequencing is where production downgrades come from. ChaRM, Cloud ALM and commercial tools solve it — if you have them, and if every change flows through them. In-system ABAP gatekeepers solve it — if you may install code in DEV. Everyone else coordinates releases in SE10/STMS plus Excel and email, and discovers the downgrade *after* the import, from a user.
