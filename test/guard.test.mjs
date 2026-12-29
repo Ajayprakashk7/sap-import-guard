@@ -159,3 +159,59 @@ test("severity override via config", () => {
   const a = analyze(d, "PRD", NOW);
   assert.equal(a.verdict, "NO-GO");
 });
+
+test("loader: fictional STMS HTML queue uses the normal aliases and queue mapping", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-html-"));
+  const fixture = readFileSync(new URL("./fixtures/stms-queue.html", import.meta.url), "utf8");
+  writeFileSync(join(dir, "stms-queue.html"), fixture);
+  const actual = loadDataset(dir);
+  assert.deepEqual(actual.queue, [
+    q("DEVK900102", 1, { status: "queued & ready" }),
+    q("DEVK900101", 2, { status: "queued & ready", preliminary: true }),
+  ]);
+  assert.deepEqual(actual.sources, ["stms-queue.html"]);
+});
+
+test("loader: HTML and CSV queue inputs give the same analysis", () => {
+  const htmlDir = mkdtempSync(join(tmpdir(), "guard-html-"));
+  const csvDir = mkdtempSync(join(tmpdir(), "guard-csv-"));
+  writeFileSync(join(htmlDir, "queue.htm"),
+    readFileSync(new URL("./fixtures/stms-queue.html", import.meta.url), "utf8"));
+  writeFileSync(join(csvDir, "queue.csv"),
+    "tr,sid,client,position,status,preliminary\nDEVK900102,PRD,100,1,queued & ready,\nDEVK900101,PRD,100,2,queued & ready,X\n");
+  for (const dir of [htmlDir, csvDir]) {
+    for (const file of ["headers.csv", "objects.csv", "history.csv"]) {
+      writeFileSync(join(dir, file), readFileSync(join(SAMPLE, file), "utf8"));
+    }
+  }
+  assert.deepEqual(analyze(loadDataset(htmlDir), "PRD", NOW), analyze(loadDataset(csvDir), "PRD", NOW));
+  const out = mkdtempSync(join(tmpdir(), "guard-html-report-"));
+  assert.equal(run(["analyze", htmlDir, "--out", out], { log: () => {}, error: () => {} }), 1);
+  const report = JSON.parse(readFileSync(join(out, "import-guard-report.json"), "utf8"));
+  assert.equal(report.verdict, "NO-GO");
+  assert.deepEqual(report.queueOrder, ["DEVK900102", "DEVK900101"]);
+});
+
+test("loader: malformed or ambiguous HTML queue is an input error, not an empty queue", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-html-"));
+  const file = join(dir, "queue.html");
+  const header = "<tr><th>TRKORR</th><th>TARSYSTEM</th><th>Position</th></tr>";
+  writeFileSync(file, "<table>" + header + "<tr><td>DEVK1</td></tr></table>");
+  assert.throws(() => loadDataset(dir), /HTML queue.*column/i);
+  writeFileSync(file, "<table><tr><td>Overview only</td></tr></table>");
+  assert.throws(() => loadDataset(dir), /HTML queue.*header/i);
+  writeFileSync(file, "<table><tr><th>tr</th><th>transport</th><th>sid</th></tr></table>");
+  assert.throws(() => loadDataset(dir), /HTML queue.*ambiguous.*header/i);
+  writeFileSync(file, "<table>" + header + "</table><table>" + header + "</table>");
+  assert.throws(() => loadDataset(dir), /HTML queue.*multiple/i);
+  assert.equal(run(["analyze", dir], { log: () => {}, error: () => {} }), 2);
+});
+
+test("loader: existing structured queue export takes precedence over HTML", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-html-"));
+  writeFileSync(join(dir, "queue.html"), "<table>not a queue</table>");
+  writeFileSync(join(dir, "queue.json"), JSON.stringify([{ tr: "DEVK1", sid: "PRD", client: "100" }]));
+  const dataset = loadDataset(dir);
+  assert.deepEqual(dataset.sources, ["queue.json"]);
+  assert.equal(dataset.queue[0].tr, "DEVK1");
+});
