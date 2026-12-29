@@ -50,7 +50,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build",
-    "test": "npm run build && node --test test/",
+    "test": "npm run build && node --test test/*.test.mjs",
     "example": "npm run build && node dist/cli.js analyze examples/sample-exports --out examples --name sample-report --anonymise --fail-on never"
   },
   "devDependencies": {
