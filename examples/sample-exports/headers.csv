@@ -1,0 +1,9 @@
+tr,type,owner,description,created,released,exported,source,target,tasks_released
+DEVK900100,workbench,DEVUSER1,Initial report version,20261120,20261121,20261121,DEV,PRD,x
+DEVK900101,workbench,DEVUSER1,Report totals fix,20261201,20261202,20261202,DEV,PRD,x
+DEVK900102,workbench,DEVUSER2,Report layout change,20261204,20261205,20261205,DEV,PRD,x
+DEVK900103,workbench,DEVUSER1,Urgent report hotfix,20261209,20261210,20261210,DEV,PRD,x
+DEVK900104,customizing,DEVUSER3,Pricing condition config,20261212,20261213,20261213,DEV,PRD,x
+DEVK900105,transport of copies,DEVUSER2,Emergency copy,20261214,20261214,20261214,DEV,PRD,x
+DEVK900106,workbench,DEVUSER4,Pricing class change,20261215,,20261216,DEV,PRD,no
+DEVK900107,workbench,DEVUSER5,Pricing class refactor,20261217,,,DEV,PRD,no

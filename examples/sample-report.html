@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SAP import guard — SID-003</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;max-width:1000px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem;text-align:left}.verdict{font-size:1.6rem;font-weight:700;color:#b00020}.finding{border-left:4px solid #999;padding:.5rem 1rem;margin:1rem 0}.critical{border-color:#b00020}.high{border-color:#e65100}.medium{border-color:#b26a00}</style></head>
+<body><h1>SAP import guard — SID-003</h1>
+<p class="verdict">Verdict: NO-GO</p>
+<p>critical 4 · high 5 · medium 2 · low 0 · generated 2026-12-29T19:20:08.182Z</p>
+<p>Queue order analysed: TR-004 -&gt; TR-005 -&gt; TR-006 -&gt; TR-007 -&gt; TR-008</p>
+
+<h2>Findings</h2>
+    <article class="finding critical">
+      <h3>[CRITICAL] TR-008 failed in SID-002 (RC&gt;=8) but is queued for SID-003</h3>
+      <p><strong>Check:</strong> <code>landscape-sequence</code> · <strong>Transports:</strong> TR-008</p>
+      <p><strong>Evidence:</strong> Import history shows only RC&gt;=8 in SID-002; promoting an unproven TR to SID-003 risks importing a broken/incomplete change.</p>
+      <p><strong>Action:</strong> Import and verify TR-008 in SID-002 first (STMS import history, RC check), or document an approved emergency bypass in the change record.</p>
+    </article>
+    <article class="finding critical">
+      <h3>[CRITICAL] Overtaker: R3TR PROG ZFI_REPORT downgraded by queue order</h3>
+      <p><strong>Check:</strong> <code>overtaker</code> · <strong>Transports:</strong> TR-004, TR-005</p>
+      <p><strong>Evidence:</strong> Queue imports TR-004 before TR-005, but TR-005 was exported earlier. Final winner would be TR-005; the newer version in TR-004 is overwritten. Sequence: TR-004 -&gt; TR-005.</p>
+      <p><strong>Action:</strong> In STMS, do not import-all in queue order. Import in export order (TR-005 -&gt; TR-004) or re-export the object into a new TR after TR-004.</p>
+    </article>
+    <article class="finding critical">
+      <h3>[CRITICAL] Urgent-import trap: queued TR-005 will downgrade R3TR PROG ZFI_REPORT</h3>
+      <p><strong>Check:</strong> <code>urgent-trap</code> · <strong>Transports:</strong> TR-005, TR-012</p>
+      <p><strong>Evidence:</strong> TR-012 was already finally imported into SID-003 out of sequence and carries the newer R3TR PROG ZFI_REPORT. Older TR-005 is still queued; a plain import-all now overwrites the urgent fix.</p>
+      <p><strong>Action:</strong> Import TR-005 only as preliminary (STMS: import with &quot;preliminary&quot; option) and then re-import TR-012 finally, or remove TR-005 from the SID-003 queue and re-export its remaining objects.</p>
+    </article>
+    <article class="finding critical">
+      <h3>[CRITICAL] Urgent-import trap: queued TR-004 will downgrade R3TR PROG ZFI_REPORT</h3>
+      <p><strong>Check:</strong> <code>urgent-trap</code> · <strong>Transports:</strong> TR-004, TR-012</p>
+      <p><strong>Evidence:</strong> TR-012 was already finally imported into SID-003 out of sequence and carries the newer R3TR PROG ZFI_REPORT. Older TR-004 is still queued; a plain import-all now overwrites the urgent fix.</p>
+      <p><strong>Action:</strong> Import TR-004 only as preliminary (STMS: import with &quot;preliminary&quot; option) and then re-import TR-012 finally, or remove TR-004 from the SID-003 queue and re-export its remaining objects.</p>
+    </article>
+    <article class="finding high">
+      <h3>[HIGH] Object collision in open transports: R3TR CLAS ZCL_PRICING</h3>
+      <p><strong>Check:</strong> <code>collision</code> · <strong>Transports:</strong> TR-008, TR-015</p>
+      <p><strong>Evidence:</strong> R3TR CLAS ZCL_PRICING is being changed in parallel open/unreleased transports: TR-008, TR-015. Whichever releases/imports last silently wins.</p>
+      <p><strong>Action:</strong> Coordinate in SE10: lock the object to one TR, move objects (SE10 object list) or sequence releases explicitly before export.</p>
+    </article>
+    <article class="finding high">
+      <h3>[HIGH] TR-006 queued for SID-003 with no SID-002 import evidence</h3>
+      <p><strong>Check:</strong> <code>landscape-sequence</code> · <strong>Transports:</strong> TR-006</p>
+      <p><strong>Evidence:</strong> No SID-002 row in import history. Either the TR skipped SID-002 (untested in SID-003) or the history export is incomplete.</p>
+      <p><strong>Action:</strong> Import and verify TR-006 in SID-002 first (STMS import history, RC check), or document an approved emergency bypass in the change record.</p>
+    </article>
+    <article class="finding high">
+      <h3>[HIGH] Transport of copies queued for SID-003: TR-007</h3>
+      <p><strong>Check:</strong> <code>toc-to-prd</code> · <strong>Transports:</strong> TR-007</p>
+      <p><strong>Evidence:</strong> Transports of copies bypass the normal release/sequence controls and are not recorded like standard transports.</p>
+      <p><strong>Action:</strong> Do not import a transport of copies into SID-003 without an approved emergency procedure; create a standard TR from SID-001 instead.</p>
+    </article>
+    <article class="finding high">
+      <h3>[HIGH] TR-008 queued with unreleased tasks</h3>
+      <p><strong>Check:</strong> <code>unreleased-tasks</code> · <strong>Transports:</strong> TR-008</p>
+      <p><strong>Evidence:</strong> Header export says not all tasks are released; import may miss objects or fail.</p>
+      <p><strong>Action:</strong> In SE10, release all tasks, then the request, re-export, and refresh the queue (STMS) before importing.</p>
+    </article>
+    <article class="finding high">
+      <h3>[HIGH] Customizing TR-006 targets client 200, expected 100</h3>
+      <p><strong>Check:</strong> <code>wrong-client</code> · <strong>Transports:</strong> TR-006</p>
+      <p><strong>Evidence:</strong> Queue client 200 is not in the configured SID-003 client list (100). Customizing is client-dependent.</p>
+      <p><strong>Action:</strong> In STMS, check the target client of the queue entry; correct it or confirm the client is intentional with the functional owner.</p>
+    </article>
+    <article class="finding medium">
+      <h3>[MEDIUM] Missing predecessor TR-009 for R3TR PROG ZFI_REPORT</h3>
+      <p><strong>Check:</strong> <code>missing-predecessor</code> · <strong>Transports:</strong> TR-009, TR-005, TR-004</p>
+      <p><strong>Evidence:</strong> TR-009 exported an earlier version of R3TR PROG ZFI_REPORT but is neither in the SID-003 queue nor in SID-003 import history. The queued version was likely tested on top of it.</p>
+      <p><strong>Action:</strong> Confirm in STMS whether TR-009 was imported under a different queue/client or withdrawn; if its change is still required, add it before TR-005, TR-004.</p>
+    </article>
+    <article class="finding medium">
+      <h3>[MEDIUM] Wildcard customizing key in TR-006: R3TR TABU T001W [100*]</h3>
+      <p><strong>Check:</strong> <code>wildcard-key</code> · <strong>Transports:</strong> TR-006</p>
+      <p><strong>Evidence:</strong> Table key &quot;100*&quot; contains a wildcard and can overwrite rows maintained directly in SID-003.</p>
+      <p><strong>Action:</strong> In SE10, inspect the E071K keys; narrow to explicit keys or confirm the full-table overwrite with the functional owner.</p>
+    </article>
+<h2>Object winners in queue order</h2>
+<table><tr><th>Object</th><th>Import sequence</th><th>Winner</th><th>Downgrades</th></tr><tr><td>R3TR CLAS ZCL_PRICING</td><td>TR-008</td><td>TR-008</td><td>—</td></tr><tr><td>R3TR PROG ZEMERGENCY</td><td>TR-007</td><td>TR-007</td><td>—</td></tr><tr><td>R3TR PROG ZFI_REPORT</td><td>TR-004 -&gt; TR-005</td><td>TR-005</td><td>TR-004 overwritten by TR-005</td></tr><tr><td>R3TR TABU T001W [100*]</td><td>TR-006</td><td>TR-006</td><td>—</td></tr></table>
+<h2>Recommended import plan</h2>
+<table><tr><th>#</th><th>Batch</th><th>Transport</th><th>Mode</th><th>Reason</th></tr><tr><td>1</td><td>1</td><td>TR-005</td><td>preliminary</td><td>preliminary so the urgent fix can be re-imported finally afterwards</td></tr><tr><td>2</td><td>1</td><td>TR-004</td><td>preliminary</td><td>preliminary so the urgent fix can be re-imported finally afterwards</td></tr><tr><td>3</td><td>1</td><td>TR-006</td><td>final</td><td>export-order sequence; final import</td></tr><tr><td>4</td><td>2</td><td>TR-007</td><td>final</td><td>export-order sequence; final import</td></tr><tr><td>5</td><td>2</td><td>TR-008</td><td>final</td><td>export-order sequence; final import</td></tr></table>
+<h2>Checklist</h2><ul><li>Freeze the SID-003 queue; export queue + history again immediately before import and re-run this check.</li><li>Import batch by batch in plan order; after each batch check STMS return codes (RC 0/4 acceptable, RC&gt;=8 stop).</li><li>Spot-check winning object versions (SE10 object list / version management) for every object named in findings.</li><li>Re-import any urgent TR flagged preliminary-trap finally, after the older queued TRs.</li><li>Record actual import order, RCs and this report in the change record.</li></ul>
+<p><em>Offline analysis of exports only. This tool never executes imports. Unofficial; not affiliated with SAP.</em></p>
+</body></html>

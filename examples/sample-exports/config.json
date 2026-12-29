@@ -1,0 +1,1 @@
+{ "landscape": [ {"sid":"DEV","clients":["100"]}, {"sid":"QAS","clients":["100"]}, {"sid":"PRD","clients":["100"]} ], "staleDays": 30, "batchSize": 3 }

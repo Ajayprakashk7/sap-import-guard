@@ -1,0 +1,60 @@
+{
+  "name": "sap-import-guard",
+  "version": "1.0.0",
+  "description": "Offline pre-import SAP transport risk analyzer and import-plan simulator. Detect overtakers, downgrades and sequence gaps from STMS/SE16N exports before you import.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ajay Prakash",
+  "homepage": "https://github.com/Ajayprakashk7/sap-import-guard",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ajayprakashk7/sap-import-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ajayprakashk7/sap-import-guard/issues"
+  },
+  "keywords": [
+    "sap",
+    "basis",
+    "transport",
+    "stms",
+    "se10",
+    "overtaker",
+    "downgrade",
+    "import",
+    "charm",
+    "offline"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "bin": {
+    "sap-import-guard": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/",
+    "example": "npm run build && node dist/cli.js analyze examples/sample-exports --out examples --name sample-report --anonymise --fail-on never"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
