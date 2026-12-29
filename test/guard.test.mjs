@@ -159,3 +159,17 @@ test("severity override via config", () => {
   const a = analyze(d, "PRD", NOW);
   assert.equal(a.verdict, "NO-GO");
 });
+
+test("sequence uses latest final evidence regardless of CSV order", () => {
+  const check = (...history) => analyze(ds({queue:[q("A1",1)], headers:[hdr("A1","20261210")], history}), "PRD", NOW)
+    .findings.find(f => f.check === "landscape-sequence")?.severity;
+  const previous = hist("A1","QAS");
+  const newer = (rc, extra={}) => hist("A1","QAS",rc,{importedAt:"20261221", ...extra});
+  assert.equal(check(newer(8),previous), "critical");
+  assert.equal(check(previous,newer(8)), "critical");
+  assert.equal(check(previous,newer(0,{preliminary:true})), "high");
+  assert.equal(check(previous,newer(0,{importedAt:""})), "high");
+  assert.equal(check(previous,newer(NaN)), "high");
+  assert.equal(check(hist("A1","QAS",8),newer(0)), undefined);
+  assert.equal(check(newer(8),newer(0)), "critical");
+});

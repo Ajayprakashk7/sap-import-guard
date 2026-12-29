@@ -143,7 +143,7 @@ export function loadDataset(dir: string, configPath?: string): Dataset {
     tr: pick(r, "tr").toUpperCase(),
     sid: pick(r, "sid").toUpperCase(),
     importedAt: pick(r, "importedAt"),
-    rc: Number(pick(r, "rc")) || 0,
+    rc: /^\d+$/.test(pick(r, "rc")) ? Number(pick(r, "rc")) : NaN,
     preliminary: truthy(pick(r, "preliminary")),
   })).filter((x) => x.tr);
 

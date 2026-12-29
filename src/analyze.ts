@@ -182,17 +182,23 @@ export function analyze(ds: Dataset, targetArg?: string, now = Date.now()): Anal
   if (prevSid) {
     for (const tr of queueOrder) {
       const prevImports = ds.history.filter((x) => x.tr === tr && x.sid === prevSid);
-      const okPrev = prevImports.some((x) => x.rc < 8);
-      const badPrev = prevImports.length > 0 && !okPrev;
+      // An older success cannot clear a later failure. Treat tied rows
+      // conservatively when exports have only day-level precision.
+      const dated = prevImports.map(row => ({row, time: parseSapDate(row.importedAt)}));
+      const latest = dated.reduce((max, x) => Number.isFinite(x.time) ? Math.max(max, x.time) : max, -Infinity);
+      const candidates = dated.filter(x => x.time === latest || !Number.isFinite(x.time));
+      const badPrev = candidates.some(x => x.row.rc >= 8);
+      const okPrev = candidates.length > 0 && candidates.every(({row, time}) =>
+        Number.isFinite(time) && !row.preliminary && (row.rc === 0 || row.rc === 4));
       if (!okPrev) {
         add({
           check: "landscape-sequence", severity: badPrev ? "critical" : "high",
           title: badPrev
             ? `${tr} failed in ${prevSid} (RC>=8) but is queued for ${target}`
-            : `${tr} queued for ${target} with no ${prevSid} import evidence`,
+            : `${tr} queued for ${target} without conclusive final import evidence in ${prevSid}`,
           evidence: badPrev
-            ? `Import history shows only RC>=8 in ${prevSid}; promoting an unproven TR to ${target} risks importing a broken/incomplete change.`
-            : `No ${prevSid} row in import history. Either the TR skipped ${prevSid} (untested in ${target}) or the history export is incomplete.`,
+            ? `Latest or undated evidence includes RC>=8 in ${prevSid}; promoting an unproven TR to ${target} risks importing a broken/incomplete change.`
+            : `Verify the latest final import into ${prevSid}. Missing, preliminary, ambiguous or incomplete evidence requires review.`,
           action: `Import and verify ${tr} in ${prevSid} first (STMS import history, RC check), or document an approved emergency bypass in the change record.`,
           trs: [tr],
         });
