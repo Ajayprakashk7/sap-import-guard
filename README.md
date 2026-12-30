@@ -53,7 +53,7 @@ Every finding carries evidence and the exact STMS/SE10 action. The report includ
 
 ## Inputs — exports you already have
 
-Put these in one folder (CSV or JSON; `sap-import-guard init <dir>` writes templates; `schemas` prints the contract):
+Put these in one folder (CSV or JSON; the queue also accepts HTML; `sap-import-guard init <dir>` writes templates; `schemas` prints the contract):
 
 | File | Source | Columns |
 |---|---|---|
@@ -62,6 +62,8 @@ Put these in one folder (CSV or JSON; `sap-import-guard init <dir>` writes templ
 | `objects.csv` | SE16N `E071` / `E071K` in DEV | `tr, pgmid, object_type, object_name, key` |
 | `history.csv` | STMS import history per system | `tr, sid, imported_at, rc, preliminary` |
 | `config.json` | you | landscape sequence + clients, `staleDays`, `batchSize`, severity overrides |
+
+For a flat STMS queue HTML export, save it as `queue.html`, `queue.htm`, `import-queue.html` or `stms-queue.html` (also `.htm`). The table must contain transport and target system headers; row order, SAP header aliases and standard HTML entities are preserved. CSV/JSON queue exports take precedence if both are present. Ambiguous tables, merged cells, or incomplete queue rows are rejected rather than treated as an empty queue.
 
 Header aliases (`TRKORR`, `TARSYSTEM`, `AS4USER`, …), semicolon/tab delimiters, quoted fields and SAP dates (`YYYYMMDD`, `DD.MM.YYYY`) are accepted. TR types: `workbench`/`customizing`/`transport of copies` or `K`/`W`/`T`.
 

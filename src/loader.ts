@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseCsv, truthy } from "./csv.js";
+import { parseHtmlQueue } from "./html-queue.js";
 import type { Config, Dataset, Header, HistoryEntry, ObjectEntry, QueueEntry } from "./types.js";
 
 export const DEFAULT_CONFIG: Config = {
@@ -59,6 +60,9 @@ function readRows(dir: string, names: string[]): { rows: Record<string, unknown>
       if (!Array.isArray(arr)) throw new Error(`${f}: expected a JSON array of rows`);
       return { rows: arr, source: f };
     }
+    if (/\.html?$/i.test(f)) {
+      return { rows: parseHtmlQueue(text, ALIASES.tr, ALIASES.sid), source: f };
+    }
     return { rows: parseCsv(text), source: f };
   }
   return { rows: [] };
@@ -96,7 +100,8 @@ export function loadDataset(dir: string, configPath?: string): Dataset {
     sources.push(cfgFile.split("/").pop()!);
   }
 
-  const q = readRows(dir, ["queue.csv", "queue.json", "import-queue.csv", "stms-queue.csv"]);
+  const q = readRows(dir, ["queue.csv", "queue.json", "import-queue.csv", "stms-queue.csv",
+    "queue.html", "queue.htm", "import-queue.html", "import-queue.htm", "stms-queue.html", "stms-queue.htm"]);
   const h = readRows(dir, ["headers.csv", "headers.json", "e070.csv", "transports.csv"]);
   const o = readRows(dir, ["objects.csv", "objects.json", "e071.csv", "object-lists.csv"]);
   const hist = readRows(dir, ["history.csv", "history.json", "import-history.csv"]);
@@ -150,7 +155,7 @@ export function loadDataset(dir: string, configPath?: string): Dataset {
   return { queue, headers, objects, history, config, sources, warnings };
 }
 
-export const SCHEMAS = `Input schemas (CSV or JSON array; header aliases accepted, see README):
+export const SCHEMAS = `Input schemas (CSV or JSON array; queue also accepts HTML; header aliases accepted, see README):
   queue.csv    tr, sid, client, position, status, preliminary
   headers.csv  tr, type, owner, description, created, released, exported, source, target, tasks_released
   objects.csv  tr, pgmid, object_type, object_name, key
