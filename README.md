@@ -1,8 +1,9 @@
 # sap-import-guard
 
-![Actual report preview from the documented fictional example](assets/readme-banner.png)
+![sap-import-guard](assets/readme-banner.png)
 
-*Rendered from the included fictional sample report, not a live customer landscape or operational approval.*
+[![CI](https://github.com/Ajayprakashk7/sap-import-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/Ajayprakashk7/sap-import-guard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Offline pre-import SAP transport risk analyzer and import-plan simulator for BASIS teams.
 
@@ -14,14 +15,18 @@ sap-import-guard works from standard exports you can already produce. It simulat
 - It **never executes imports**. It only analyses exports.
 - Unofficial community tool; not affiliated with SAP.
 
-> npm package not yet published. Clone to run:
-> ```bash
-> git clone https://github.com/Ajayprakashk7/sap-import-guard && cd sap-import-guard
-> npm install && npm run build
-> node dist/cli.js analyze examples/sample-exports --out examples --name sample-report
-> ```
+## Quick start (<60 seconds)
 
-## The overtaker, in 30 seconds
+Not yet published to npm — clone and run (Node ≥ 20, zero runtime dependencies):
+
+```bash
+git clone https://github.com/Ajayprakashk7/sap-import-guard.git
+cd sap-import-guard
+npm install && npm run build
+node dist/cli.js analyze examples/sample-exports --out examples --name sample-report
+```
+
+## Sample output — the overtaker, in 30 seconds
 
 Three transports change the same report, exported in order **101 → 102 → 103**. 103 is an urgent hotfix and gets imported into PRD immediately. 101 and 102 are still sitting in the PRD queue. Next release weekend, someone clicks *import all* — 102 then 101 land on top of the hotfix, and production silently runs the oldest version again. STMS does not warn you. sap-import-guard does:
 
@@ -53,7 +58,7 @@ Every finding carries evidence and the exact STMS/SE10 action. The report includ
 
 ## Inputs — exports you already have
 
-Put these in one folder (CSV or JSON; the queue also accepts HTML; `sap-import-guard init <dir>` writes templates; `schemas` prints the contract):
+Put these in one folder (CSV or JSON; `sap-import-guard init <dir>` writes templates; `schemas` prints the contract):
 
 | File | Source | Columns |
 |---|---|---|
@@ -62,8 +67,6 @@ Put these in one folder (CSV or JSON; the queue also accepts HTML; `sap-import-g
 | `objects.csv` | SE16N `E071` / `E071K` in DEV | `tr, pgmid, object_type, object_name, key` |
 | `history.csv` | STMS import history per system | `tr, sid, imported_at, rc, preliminary` |
 | `config.json` | you | landscape sequence + clients, `staleDays`, `batchSize`, severity overrides |
-
-For a flat STMS queue HTML export, save it as `queue.html`, `queue.htm`, `import-queue.html` or `stms-queue.html` (also `.htm`). The table must contain transport and target system headers; row order, SAP header aliases and standard HTML entities are preserved. CSV/JSON queue exports take precedence if both are present. Ambiguous tables, merged cells, or incomplete queue rows are rejected rather than treated as an empty queue.
 
 Header aliases (`TRKORR`, `TARSYSTEM`, `AS4USER`, …), semicolon/tab delimiters, quoted fields and SAP dates (`YYYYMMDD`, `DD.MM.YYYY`) are accepted. TR types: `workbench`/`customizing`/`transport of copies` or `K`/`W`/`T`.
 
@@ -97,7 +100,7 @@ An Agent Skill runbook for pre-import review is in [`skills/sap-import-guard/SKI
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) — a new check is one module rule plus a fixture and test. Fictional data only; never commit real customer exports.
+See [CONTRIBUTING.md](CONTRIBUTING.md) — a new check is one module rule plus a fixture and test. Start with a [good first issue](https://github.com/Ajayprakashk7/sap-import-guard/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Fictional data only; never commit real customer exports.
 
 ## License
 
